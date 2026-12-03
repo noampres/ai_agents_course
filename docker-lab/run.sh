@@ -2,7 +2,8 @@
 # Build the image and start Claude Code inside the container.
 #  - /workspace          <- named volume "agent-workspace" (no host folders mounted)
 #  - /home/agent/.claude <- named volume "agent-claude-config" (CLAUDE_CONFIG_DIR)
-#  - token comes from an env file outside any project
+#  - tokens (CLAUDE_CODE_OAUTH_TOKEN, GH_TOKEN) come from an env file outside any project;
+#    GH_TOKEN is handed to git by the credential helper baked into the image
 #  - network: Docker default (open), for now
 # Extra args are passed to the container command, e.g. ./run.sh bash
 set -euo pipefail
