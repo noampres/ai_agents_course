@@ -24,3 +24,19 @@ Image: `python:3.13-slim` + git, uv, Claude Code, running as the non-root user `
   so first-run answers and settings survive `--rm`.
 - The token comes in via `--env-file` and is never part of the image.
 - The network is left open (Docker default) for now.
+
+## Part 3: allowlist proxy (compose)
+```bash
+docker compose up -d --build
+docker compose exec agent claude --dangerously-skip-permissions
+docker compose logs proxy        # TCP_DENIED lines = refused sites
+docker compose restart proxy     # after editing allowlist.txt
+```
+- `agent` is only on `sandbox` (`internal: true`): no route out, no outside DNS.
+- `proxy` (Squid, `proxy/`) is on `sandbox` and `outside` and forwards only hosts in `allowlist.txt`.
+- `HTTPS_PROXY` just points programs at the proxy; ignoring it gets you nowhere.
+- `run.sh` is the Part 1-2 version (open network).
+
+Starting list (api.anthropic.com, github.com, pypi.org, files.pythonhosted.org) was enough for
+`uv sync` from scratch, `uv run pytest`, `git push` and `claude -p`. Claude Code's telemetry
+(`http-intake.logs.us5.datadoghq.com`) is refused and nothing breaks, so it stays off the list.

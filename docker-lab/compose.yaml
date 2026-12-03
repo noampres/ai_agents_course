@@ -1,0 +1,49 @@
+# Part 3: the agent can reach only the sites in allowlist.txt.
+#  - agent:  only on "sandbox", an internal network with no route out.
+#  - proxy:  Squid, on "sandbox" and "outside"; forwards only allowlisted sites.
+# The proxy variables are a convenience; the real fence is internal: true.
+#
+#   docker compose up -d --build
+#   docker compose exec agent claude --dangerously-skip-permissions
+#   docker compose logs proxy          # find refusals (TCP_DENIED)
+#   docker compose restart proxy       # after editing allowlist.txt
+
+services:
+  agent:
+    build: .
+    image: claude-agent
+    command: ["sleep", "infinity"]          # keep running; work in it with exec
+    env_file: ${HOME}/.config/claude-docker/claude.env   # tokens, outside any project
+    environment:
+      HTTP_PROXY: http://proxy:3128
+      HTTPS_PROXY: http://proxy:3128
+      http_proxy: http://proxy:3128
+      https_proxy: http://proxy:3128
+      NO_PROXY: localhost,127.0.0.1
+      no_proxy: localhost,127.0.0.1
+    volumes:                                # named volumes only, nothing from the laptop
+      - agent-workspace:/workspace
+      - agent-claude-config:/home/agent/.claude
+    networks: [sandbox]
+    depends_on: [proxy]
+
+  proxy:
+    build: ./proxy
+    image: allowlist-proxy
+    volumes:                                # proxy config only; the agent never sees these
+      - ./proxy/squid.conf:/etc/squid/squid.conf:ro
+      - ./allowlist.txt:/etc/squid/allowlist.txt:ro
+    networks: [sandbox, outside]
+
+networks:
+  sandbox:
+    internal: true                          # no route to the internet
+  outside: {}
+
+volumes:                                    # reuse the volumes from Parts 1-2
+  agent-workspace:
+    name: agent-workspace
+    external: true
+  agent-claude-config:
+    name: agent-claude-config
+    external: true

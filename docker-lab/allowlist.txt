@@ -1,0 +1,6 @@
+# One site per line. Exact host; a leading dot (.example.com) also allows subdomains.
+# After editing: docker compose restart proxy
+api.anthropic.com
+github.com
+pypi.org
+files.pythonhosted.org
